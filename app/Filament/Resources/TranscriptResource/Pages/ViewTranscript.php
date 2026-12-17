@@ -7,5 +7,5 @@ use Filament\Resources\Pages\ViewRecord;
 
 class ViewTranscript extends ViewRecord
 {
-    protected static string $resource = TranscriptResource::class;
+    protected static string $resource = TranscriptResource::class; 
 }
