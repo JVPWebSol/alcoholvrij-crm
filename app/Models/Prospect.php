@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Prospect extends Model
+{
+    use HasFactory, SoftDeletes;
+
+    #[Fillable([
+        'name', 'company', 'email', 'phone', 'source', 'score', 'pipeline_status',
+        'target_group', 'call_results', 'responsible_sales', 'enrichment',
+        'is_converted_to_client',
+    ])]
+    protected $fillable = [
+        'name', 'company', 'email', 'phone', 'source', 'score', 'pipeline_status',
+        'target_group', 'call_results', 'responsible_sales', 'enrichment',
+        'is_converted_to_client',
+    ];
+
+    protected $casts = [
+        'call_results' => 'array',
+        'enrichment' => 'array',
+    ];
+
+    public function responsibleSales(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsible_sales');
+    }
+
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
+}
