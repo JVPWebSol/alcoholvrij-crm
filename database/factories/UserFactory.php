@@ -24,9 +24,11 @@ class UserFactory extends Factory
      */
     public function definition(): array
     {
+        $faker = function_exists('fake') ? fake() : null;
+
         return [
-            'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
+            'name' => $faker ? $faker->name() : 'Test User',
+            'email' => $faker ? $faker->unique()->safeEmail() : 'user' . uniqid() . '@example.com',
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),

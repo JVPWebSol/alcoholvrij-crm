@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use App\Models\ClientCategory;
 use App\Models\ClientSubcategory;
 use App\Models\Product;
@@ -62,41 +61,8 @@ class DatabaseSeeder extends Seeder
 
         $admin->givePermissionTo(Permission::all());
 
-        // Create users
-        $davy = User::factory()->create([
-            'name' => 'Davy',
-            'email' => 'davy@alcoholvrij.be',
-            'password' => bcrypt('password'),
-        ]);
-        $davy->assignRole('sales-davy');
-
-        $cedric = User::factory()->create([
-            'name' => 'Cedric',
-            'email' => 'cedric@alcoholvrij.be',
-            'password' => bcrypt('password'),
-        ]);
-        $cedric->assignRole('sales-cedric');
-
-        $marketer = User::factory()->create([
-            'name' => 'Marketing',
-            'email' => 'marketing@alcoholvrij.be',
-            'password' => bcrypt('password'),
-        ]);
-        $marketer->assignRole('marketing');
-
-        $telemarketer = User::factory()->create([
-            'name' => 'Telemarketing',
-            'email' => 'telemarketing@alcoholvrij.be',
-            'password' => bcrypt('password'),
-        ]);
-        $telemarketer->assignRole('telemarketing');
-
-        $adminUser = User::factory()->create([
-            'name' => 'Admin',
-            'email' => 'info@jvp-web.be',
-            'password' => bcrypt('Gooik1986!'),
-        ]);
-        $adminUser->assignRole('admin');
+        // Seed users
+        $this->call(UserSeeder::class);
 
         // Seed client categories
         $categories = [
