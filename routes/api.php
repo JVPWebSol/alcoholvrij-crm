@@ -107,6 +107,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->middleware(['auth:sanctum', 'abilities:telemarketing:write'])
         ->name('prospects.update');
 
+    Route::post('/prospects', [ProspectController::class, 'store'])
+        ->middleware(['auth:sanctum', 'abilities:prospects:write'])
+        ->name('prospects.store');
+
     Route::get('/telemarketing/bellist', [TelemarketingController::class, 'bellist'])
         ->middleware(['auth:sanctum', 'abilities:telemarketing:read'])
         ->name('telemarketing.bellist');

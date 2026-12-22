@@ -63,4 +63,30 @@ class ProspectController extends Controller
 
         return response()->json($prospect->fresh());
     }
+
+    /**
+     * Create a new prospect from external lead generation agent.
+     * Accepts text or voice-derived lead data and stores it in the DB.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'company' => 'nullable|string|max:255',
+            'email' => 'nullable|email|max:255',
+            'phone' => 'nullable|string|max:50',
+            'source' => 'nullable|string|max:100',
+            'score' => 'nullable|integer|min:0|max:100',
+            'pipeline_status' => 'nullable|string|max:50',
+            'target_group' => 'nullable|string|max:100',
+            'call_results' => 'nullable|array',
+            'responsible_sales' => 'nullable|exists:users,id',
+            'enrichment' => 'nullable|array',
+            'is_converted_to_client' => 'nullable|boolean',
+        ]);
+
+        $prospect = Prospect::create($validated);
+
+        return response()->json($prospect->load('responsibleSales'), 201);
+    }
 }

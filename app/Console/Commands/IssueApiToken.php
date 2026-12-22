@@ -36,7 +36,7 @@ class IssueApiToken extends Command
         ],
         'marketing' => [
             'marketing:read', 'marketing:write', 'clients:read',
-            'campaigns:write', 'signals:read',
+            'campaigns:write', 'signals:read', 'prospects:write',
         ],
         'telemarketing' => [
             'telemarketing:read', 'telemarketing:write', 'prospects:read', 'appointments:write',
