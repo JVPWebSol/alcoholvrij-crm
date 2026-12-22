@@ -237,8 +237,35 @@ class BillitSyncController extends Controller
 
                 $clientId = null;
                 if (isset($data['client_id'])) {
-                    $client = Client::where('billit_id', $data['client_id'])->first();
-                    $clientId = $client?->id;
+                    // Trim to handle whitespace/type mismatches
+                    $billitId = trim((string) $data['client_id']);
+                    $client = Client::where('billit_id', $billitId)->first();
+
+                    // Fallback: match by VAT number
+                    if (!$client && isset($data['client_vat_number'])) {
+                        $client = Client::where('vat_number', trim($data['client_vat_number']))->first();
+                    }
+
+                    // Fallback: match by client name
+                    if (!$client && isset($data['client_name'])) {
+                        $client = Client::where('name', trim($data['client_name']))->first();
+                    }
+
+                    // Last resort: create a dummy client so the invoice can be associated
+                    if (!$client) {
+                        $client = Client::create([
+                            'name'         => $data['client_name'] ?? 'Unknown Client (' . $billitId . ')',
+                            'billit_id'    => $billitId,
+                            'vat_number'   => $data['client_vat_number'] ?? null,
+                            'category'     => 'customer',
+                            'is_active'    => true,
+                            'notes'        => 'Auto-created during Billit sync — original client record not found in CRM.',
+                        ]);
+                        $log->increment('clients_created');
+                        $errors[] = 'Created dummy client for billit_id ' . $billitId . ' (invoice ' . $invoiceId . ')';
+                    }
+
+                    $clientId = $client->id;
                 }
 
                 $invoiceData = array_merge($data, ['client_id' => $clientId]);
@@ -272,8 +299,35 @@ class BillitSyncController extends Controller
 
                 $clientId = null;
                 if (isset($data['client_id'])) {
-                    $client = Client::where('billit_id', $data['client_id'])->first();
-                    $clientId = $client?->id;
+                    // Trim to handle whitespace/type mismatches
+                    $billitId = trim((string) $data['client_id']);
+                    $client = Client::where('billit_id', $billitId)->first();
+
+                    // Fallback: match by VAT number
+                    if (!$client && isset($data['client_vat_number'])) {
+                        $client = Client::where('vat_number', trim($data['client_vat_number']))->first();
+                    }
+
+                    // Fallback: match by client name
+                    if (!$client && isset($data['client_name'])) {
+                        $client = Client::where('name', trim($data['client_name']))->first();
+                    }
+
+                    // Last resort: create a dummy client so the credit note can be associated
+                    if (!$client) {
+                        $client = Client::create([
+                            'name'         => $data['client_name'] ?? 'Unknown Client (' . $billitId . ')',
+                            'billit_id'    => $billitId,
+                            'vat_number'   => $data['client_vat_number'] ?? null,
+                            'category'     => 'customer',
+                            'is_active'    => true,
+                            'notes'        => 'Auto-created during Billit sync — original client record not found in CRM.',
+                        ]);
+                        $log->increment('clients_created');
+                        $errors[] = 'Created dummy client for billit_id ' . $billitId . ' (credit note ' . $creditNoteId . ')';
+                    }
+
+                    $clientId = $client->id;
                 }
 
                 $invoiceId = null;
