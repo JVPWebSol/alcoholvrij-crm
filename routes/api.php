@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Sync\BillitSyncController;
 use App\Http\Controllers\Api\V1\Sync\BankTransactionIngestionController;
 use App\Http\Controllers\Api\V1\BriefingController;
 use App\Http\Controllers\Api\V1\ClientController;
+use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Controllers\Api\V1\ProspectController;
 use App\Http\Controllers\Api\V1\TelemarketingController;
@@ -72,6 +73,21 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('/clients/{client}/visit-reports', [ClientController::class, 'visitReport'])
         ->middleware(['auth:sanctum', 'abilities:sales:write'])
         ->name('clients.visit-reports');
+
+    // ========================================================================
+    // Invoices (CRM Financial Records)
+    // ========================================================================
+    Route::get('/invoices', [InvoiceController::class, 'index'])
+        ->middleware(['auth:sanctum', 'abilities:invoices:read'])
+        ->name('invoices.index');
+
+    Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])
+        ->middleware(['auth:sanctum', 'abilities:invoices:read'])
+        ->name('invoices.show');
+
+    Route::get('/clients/{client}/invoices', [InvoiceController::class, 'byClient'])
+        ->middleware(['auth:sanctum', 'abilities:invoices:read'])
+        ->name('invoices.by-client');
 
     // ========================================================================
     // Stock & Inventory
