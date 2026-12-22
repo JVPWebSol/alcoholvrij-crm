@@ -6,7 +6,7 @@ use App\Filament\Resources\ClientResource\Pages;
 use App\Models\Client;
 use BackedEnum;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -20,15 +20,17 @@ class ClientResource extends Resource
 {
     protected static ?string $model = Client::class;
 
+    protected static ?string $navigationLabel = 'Clients';
+
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedBuildingOffice;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Clients';
+    protected static UnitEnum|string|null $navigationGroup = 'Business Contacts';
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->schema([
-                \Filament\Schemas\Components\Section::make('Client Information')
+                \Filament\Schemas\Components\Section::make('Business Contact Information')
                     ->schema([
                         Forms\Components\TextInput::make('name')
                             ->required()
@@ -39,8 +41,18 @@ class ClientResource extends Resource
                         Forms\Components\TextInput::make('vat_number')
                             ->maxLength(50)
                             ->unique(ignoreRecord: true),
+                        Forms\Components\TextInput::make('bank_name')
+                            ->maxLength(255),
+                        Forms\Components\TextInput::make('bank_iban')
+                            ->maxLength(34),
+                        Forms\Components\Select::make('category')
+                            ->options([
+                                'customer' => 'Customer',
+                                'supplier' => 'Supplier',
+                            ])
+                            ->required(),
                         Forms\Components\Select::make('client_category_id')
-                            ->relationship('category', 'name')
+                            ->relationship('clientCategory', 'name')
                             ->searchable()
                             ->preload(),
                         Forms\Components\Select::make('client_subcategory_id')
@@ -89,6 +101,51 @@ class ClientResource extends Resource
             ]);
     }
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema
+            ->schema([
+                \Filament\Schemas\Components\Section::make('Business Contact Information')
+                    ->schema([
+                        TextEntry::make('name'),
+                        TextEntry::make('billit_id')
+                            ->label('Billit ID'),
+                        TextEntry::make('vat_number')
+                            ->label('VAT Number'),
+                        TextEntry::make('bank_name')
+                            ->label('Bank Name'),
+                        TextEntry::make('bank_iban')
+                            ->label('Bank IBAN'),
+                        TextEntry::make('category')
+                            ->label('Type'),
+                        TextEntry::make('clientCategory.name')
+                            ->label('Category'),
+                        TextEntry::make('subcategory.name')
+                            ->label('Subcategory'),
+                        TextEntry::make('responsible_aftersales'),
+                        TextEntry::make('is_active')
+                            ->badge(),
+                        TextEntry::make('is_prospect_converted')
+                            ->badge(),
+                    ])
+                    ->columns(2),
+
+                \Filament\Schemas\Components\Section::make('Financial')
+                    ->schema([
+                        TextEntry::make('total_revenue')
+                            ->money('EUR'),
+                        TextEntry::make('last_purchase_at')
+                            ->date(),
+                    ])
+                    ->columns(2),
+
+                \Filament\Schemas\Components\Section::make('Notes')
+                    ->schema([
+                        TextEntry::make('notes'),
+                    ]),
+            ]);
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -96,48 +153,42 @@ class ClientResource extends Resource
                 Tables\Columns\TextColumn::make('name')
                     ->searchable()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('billit_id')
-                    ->searchable(),
                 Tables\Columns\TextColumn::make('vat_number')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('category.name')
-                    ->searchable()
-                    ->sortable(),
-                Tables\Columns\TextColumn::make('responsible_aftersales')
-                    ->badge()
+                Tables\Columns\TextColumn::make('bank_iban')
+                    ->label('IBAN')
                     ->searchable(),
+                Tables\Columns\TextColumn::make('category')
+                    ->label('Type')
+                    ->badge()
+                    ->color(fn (string $state): string => $state === 'supplier' ? 'danger' : 'success'),
+                Tables\Columns\TextColumn::make('clientCategory.name')
+                    ->label('Category')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('responsible_aftersales'),
                 Tables\Columns\TextColumn::make('total_revenue')
                     ->money('EUR')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('last_purchase_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\IconColumn::make('is_active')
-                    ->boolean(),
+                Tables\Columns\TextColumn::make('is_active')
+                    ->badge(),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('client_category_id')
-                    ->relationship('category', 'name'),
-                Tables\Filters\SelectFilter::make('responsible_aftersales')
+                Tables\Filters\SelectFilter::make('category')
                     ->options([
-                        'davy' => 'Davy',
-                        'cedric' => 'Cedric',
+                        'customer' => 'Customer',
+                        'supplier' => 'Supplier',
                     ]),
-                Tables\Filters\TernaryFilter::make('is_active'),
-            ])
-            ->headerActions([
-                \Filament\Actions\CreateAction::make(),
+                Tables\Filters\SelectFilter::make('client_category_id')
+                    ->relationship('clientCategory', 'name'),
+                Tables\Filters\SelectFilter::make('is_active')
+                    ->options([
+                        '1' => 'Active',
+                        '0' => 'Inactive',
+                    ]),
             ])
             ->actions([
                 \Filament\Actions\ViewAction::make(),
                 \Filament\Actions\EditAction::make(),
-                \Filament\Actions\DeleteAction::make(),
-            ])
-            ->bulkActions([
-                \Filament\Actions\BulkActionGroup::make([
-                    \Filament\Actions\DeleteBulkAction::make(),
-                ]),
             ]);
     }
 
@@ -146,9 +197,6 @@ class ClientResource extends Resource
         return [
             \App\Filament\Resources\ClientResource\RelationManagers\BranchesRelationManager::class,
             \App\Filament\Resources\ClientResource\RelationManagers\ContactsRelationManager::class,
-            \App\Filament\Resources\ClientResource\RelationManagers\InvoicesRelationManager::class,
-            \App\Filament\Resources\ClientResource\RelationManagers\TasksRelationManager::class,
-            \App\Filament\Resources\ClientResource\RelationManagers\AppointmentsRelationManager::class,
         ];
     }
 
@@ -164,8 +212,8 @@ class ClientResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->withoutGlobalScopes([
-            SoftDeletingScope::class,
-        ]);
+        return parent::getEloquentQuery()
+            ->withoutGlobalScopes([SoftDeletingScope::class])
+            ->where('category', 'customer');
     }
 }

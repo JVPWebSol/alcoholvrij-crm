@@ -16,12 +16,12 @@ class Invoice extends Model
     #[Fillable([
         'client_id', 'invoice_id', 'invoice_number', 'invoice_date', 'shipment_date',
         'due_date', 'total_amount', 'total_vat', 'status', 'fiscal_year',
-        'calendar_year', 'notes',
+        'calendar_year', 'notes', 'type',
     ])]
     protected $fillable = [
         'client_id', 'invoice_id', 'invoice_number', 'invoice_date', 'shipment_date',
         'due_date', 'total_amount', 'total_vat', 'status', 'fiscal_year',
-        'calendar_year', 'notes',
+        'calendar_year', 'notes', 'type',
     ];
 
     public function client(): BelongsTo

@@ -13,6 +13,16 @@ class ApiScopeTest extends TestCase
 {
     use \Illuminate\Foundation\Testing\RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'sales-davy']);
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'sales-cedric']);
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'marketing']);
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'admin']);
+    }
+
     public function test_sales_davy_can_access_clients_and_stock(): void
     {
         $user = User::factory()->create();

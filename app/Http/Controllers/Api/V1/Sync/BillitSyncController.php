@@ -11,6 +11,7 @@ use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Product;
+use App\Models\Prospect;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -320,6 +321,19 @@ class BillitSyncController extends Controller
                 if (isset($data['product_sku'])) {
                     $product = Product::where('sku', $data['product_sku'])->first();
                     $productId = $product?->id;
+                }
+
+                // Idempotency: skip if an identical line already exists for this invoice
+                $existingLine = InvoiceLine::where('invoice_id', $invoice->id)
+                    ->where('product_sku', $data['product_sku'] ?? null)
+                    ->where('description', $data['description'] ?? null)
+                    ->where('quantity', $data['quantity'] ?? 0)
+                    ->where('unit_price', $data['unit_price'] ?? 0)
+                    ->first();
+
+                if ($existingLine) {
+                    $log->increment('invoice_lines_skipped');
+                    continue;
                 }
 
                 $lineData = array_merge($data, [

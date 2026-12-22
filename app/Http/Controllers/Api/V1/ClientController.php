@@ -154,7 +154,8 @@ class ClientController extends Controller
 
         $summary = "{$client->name} is a {$freq} customer with €{$revenue} total revenue. ";
         $summary .= "Churn risk is {$risk}. ";
-        $summary .= "Responsible sales: {$client->responsible_aftersales ?? 'unassigned'}.";
+        $responsible = $client->responsible_aftersales ?? 'unassigned';
+        $summary .= "Responsible sales: {$responsible}.";
         $summary .= " " . ($client->notes ? "CRM notes: {$client->notes}" : 'No manual notes.');
 
         return $summary;

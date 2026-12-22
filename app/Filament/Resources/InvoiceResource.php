@@ -6,6 +6,7 @@ use App\Filament\Resources\InvoiceResource\Pages;
 use App\Models\Invoice;
 use BackedEnum;
 use Filament\Forms;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -76,6 +77,43 @@ class InvoiceResource extends Resource
             ]);
     }
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema
+            ->schema([
+                \Filament\Schemas\Components\Section::make('Invoice Information')
+                    ->schema([
+                        TextEntry::make('client.name')
+                            ->label('Client'),
+                        TextEntry::make('invoice_id')
+                            ->label('Billit ID'),
+                        TextEntry::make('invoice_number'),
+                        TextEntry::make('invoice_date')
+                            ->date(),
+                        TextEntry::make('shipment_date')
+                            ->date(),
+                        TextEntry::make('due_date')
+                            ->date(),
+                        TextEntry::make('total_amount')
+                            ->money('EUR'),
+                        TextEntry::make('total_vat')
+                            ->money('EUR'),
+                        TextEntry::make('status')
+                            ->badge(),
+                        TextEntry::make('type')
+                            ->badge(),
+                        TextEntry::make('fiscal_year'),
+                        TextEntry::make('calendar_year'),
+                    ])
+                    ->columns(2),
+
+                \Filament\Schemas\Components\Section::make('Notes')
+                    ->schema([
+                        TextEntry::make('notes'),
+                    ]),
+            ]);
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -97,6 +135,9 @@ class InvoiceResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('status')
                     ->badge(),
+                Tables\Columns\TextColumn::make('type')
+                    ->badge()
+                    ->color(fn (string $state): string => $state === 'Income' ? 'success' : 'danger'),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
@@ -106,6 +147,11 @@ class InvoiceResource extends Resource
                         'paid' => 'Paid',
                         'overdue' => 'Overdue',
                         'cancelled' => 'Cancelled',
+                    ]),
+                Tables\Filters\SelectFilter::make('type')
+                    ->options([
+                        'Income' => 'Income',
+                        'Cost' => 'Cost',
                     ]),
             ])
             ->headerActions([

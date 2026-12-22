@@ -12,6 +12,13 @@ class BillitSyncIdempotentTest extends TestCase
 {
     use \Illuminate\Foundation\Testing\RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'admin']);
+    }
+
     public function test_idempotent_sync_creates_no_duplicates_on_repeat(): void
     {
         $user = \App\Models\User::factory()->create();
@@ -104,5 +111,120 @@ class BillitSyncIdempotentTest extends TestCase
             'idempotency_key' => 'sync-log-test',
             'clients_created' => 1,
         ]);
+    }
+
+    public function test_invoice_lines_are_idempotent_on_repeat_sync(): void
+    {
+        $user = \App\Models\User::factory()->create();
+        $user->assignRole('admin');
+
+        Sanctum::actingAs($user, ['*']);
+
+        // Create a client and invoice first
+        $client = Client::factory()->create(['billit_id' => 'billit-client-1']);
+        $invoice = \App\Models\Invoice::factory()->create([
+            'client_id' => $client->id,
+            'invoice_id' => 'INV-001',
+        ]);
+
+        $product = Product::factory()->create(['sku' => 'SKU-001']);
+
+        $payload = [
+            'idempotency_key' => 'sync-invoice-lines-1',
+            'clients' => [
+                [
+                    'name' => 'Test Client',
+                    'billit_id' => 'billit-client-1',
+                    'category' => 'Horeca',
+                ],
+            ],
+            'invoices' => [
+                [
+                    'invoice_id' => 'INV-001',
+                    'client_id' => 'billit-client-1',
+                    'invoice_number' => 'INV-001',
+                    'invoice_date' => '2026-01-15',
+                    'total_amount' => 100.00,
+                    'status' => 'paid',
+                ],
+            ],
+            'products' => [
+                [
+                    'sku' => 'SKU-001',
+                    'name' => 'Test Beer',
+                    'brand' => 'Jupiler',
+                    'category' => 'Beer',
+                    'sales_price' => 2.50,
+                ],
+            ],
+            'invoice_lines' => [
+                [
+                    'invoice_id' => 'INV-001',
+                    'product_sku' => 'SKU-001',
+                    'description' => 'Test Beer 33cl',
+                    'quantity' => 10,
+                    'unit_price' => 2.50,
+                    'line_total' => 25.00,
+                    'vat_rate' => 21.00,
+                ],
+            ],
+        ];
+
+        // First sync
+        $response1 = $this->postJson('/api/v1/sync/billit', $payload);
+        $response1->assertStatus(200);
+
+        $this->assertDatabaseHas('invoice_lines', [
+            'product_sku' => 'SKU-001',
+            'quantity' => 10,
+        ]);
+
+        // Second sync with same data but different idempotency key - should not duplicate lines
+        $payload2 = [
+            'idempotency_key' => 'sync-invoice-lines-2',
+            'clients' => [
+                [
+                    'name' => 'Test Client',
+                    'billit_id' => 'billit-client-1',
+                    'category' => 'Horeca',
+                ],
+            ],
+            'invoices' => [
+                [
+                    'invoice_id' => 'INV-001',
+                    'client_id' => 'billit-client-1',
+                    'invoice_number' => 'INV-001',
+                    'invoice_date' => '2026-01-15',
+                    'total_amount' => 100.00,
+                    'status' => 'paid',
+                ],
+            ],
+            'products' => [
+                [
+                    'sku' => 'SKU-001',
+                    'name' => 'Test Beer',
+                    'brand' => 'Jupiler',
+                    'category' => 'Beer',
+                    'sales_price' => 2.50,
+                ],
+            ],
+            'invoice_lines' => [
+                [
+                    'invoice_id' => 'INV-001',
+                    'product_sku' => 'SKU-001',
+                    'description' => 'Test Beer 33cl',
+                    'quantity' => 10,
+                    'unit_price' => 2.50,
+                    'line_total' => 25.00,
+                    'vat_rate' => 21.00,
+                ],
+            ],
+        ];
+
+        $response2 = $this->postJson('/api/v1/sync/billit', $payload2);
+        $response2->assertStatus(200);
+
+        // Should still be only one invoice line
+        $this->assertCount(1, \App\Models\InvoiceLine::where('product_sku', 'SKU-001')->get());
     }
 }
