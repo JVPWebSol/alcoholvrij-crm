@@ -1,7 +1,7 @@
 # Alcoholvrij CRM API Contract
 
 **Version:** 1.0.0  
-**Base URL:** `https://api.alcoholvrij.be/api/v1`  
+**Base URL:** `https://crm.alcoholvrij.be/api/v1`  
 **Last Updated:** 2026-12-22  
 **Status:** Production  
 **Contact:** api-support@alcoholvrij.be

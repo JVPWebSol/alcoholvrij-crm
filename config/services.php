@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'main_site' => [
+        'base_url' => env('MAIN_SITE_API_URL', 'https://alcoholvrij.be'),
+        'api_token' => env('MAIN_SITE_API_TOKEN'),
+    ],
+
 ];
