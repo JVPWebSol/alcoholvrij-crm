@@ -67,6 +67,9 @@ class SyncMainSiteProducts extends Command
 
                     if (empty($sku) || empty($name)) {
                         $skipped++;
+                        $this->components->warn(
+                            "  [skipped] Missing SKU or name: " . json_encode($productData)
+                        );
                         continue;
                     }
 
