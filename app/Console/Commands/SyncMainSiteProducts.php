@@ -79,7 +79,7 @@ class SyncMainSiteProducts extends Command
                         'category' => $productData['category'] ?? null,
                         'supplier' => null, // Not available from main site API
                         'packaging' => null, // Not available from main site API
-                        'purchase_price' => null, // Not available from main site API
+                        'purchase_price' => 0, // NOT NULL in DB; main site doesn't expose purchase price
                         'sales_price' => (float) ($productData['price'] ?? 0),
                         'base_unit' => 'bottle',
                         'unit_conversion_factor' => 1,
