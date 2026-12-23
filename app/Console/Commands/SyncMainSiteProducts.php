@@ -8,7 +8,6 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 #[Signature('products:sync-mainsite')]
 #[Description('Sync products from the main site API into the CRM')]
@@ -100,11 +99,12 @@ class SyncMainSiteProducts extends Command
                     }
                 } catch (\Throwable $e) {
                     $errors++;
+                    $skuDisplay = $productData['sku'] ?? 'unknown';
                     $this->components->error(
-                        "  [error] SKU: {$productData['sku'] ?? 'unknown'} - {$e->getMessage()}"
+                        "  [error] SKU: {$skuDisplay} - {$e->getMessage()}"
                     );
                     Log::error('Product sync error', [
-                        'sku' => $productData['sku'] ?? 'unknown',
+                        'sku' => $skuDisplay,
                         'error' => $e->getMessage(),
                         'trace' => $e->getTraceAsString(),
                     ]);
