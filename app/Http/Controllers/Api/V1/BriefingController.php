@@ -49,9 +49,6 @@ class BriefingController extends Controller
             if ($request->has('category')) {
                 $query->where('category', $request->input('category'));
             }
-            if ($request->filled('sales_rep')) {
-                $query->where('responsible_aftersales', $request->input('sales_rep'));
-            }
             $briefing['clients'] = $query->with('invoices')->latest()->limit(20)->get();
         }
 
