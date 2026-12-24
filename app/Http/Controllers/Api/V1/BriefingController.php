@@ -69,6 +69,7 @@ class BriefingController extends Controller
                 })
                 ->orderByRaw('last_purchase_at IS NULL, last_purchase_at ASC')
                 ->limit($inactiveLimit)
+                ->where('category', 'customer');
                 ->get()
                 ->map(function ($client) {
                     $lastPurchaseAt = $client->last_purchase_at;
