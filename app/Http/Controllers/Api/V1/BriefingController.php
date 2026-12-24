@@ -26,6 +26,8 @@ class BriefingController extends Controller
             'sections' => 'nullable|string', // comma-separated section names
             'sales_rep' => 'nullable|string',
             'category' => 'nullable|string',
+            'client_category_id' => 'nullable|string', // comma-separated category IDs
+            'category_name' => 'nullable|string',
             'inactive_days' => 'nullable|integer|min:1',
             'inactive_limit' => 'nullable|integer|min:1',
             'min_score' => 'nullable|integer|min:0|max:100',
@@ -73,6 +75,15 @@ class BriefingController extends Controller
             $query = Client::where('is_active', true);
             if ($request->has('category')) {
                 $query->where('category', $request->input('category'));
+            }
+            if ($request->has('client_category_id')) {
+                $categoryIds = array_map('trim', explode(',', $request->input('client_category_id')));
+                $query->whereIn('client_category_id', $categoryIds);
+            }
+            if ($request->has('category_name')) {
+                $query->whereHas('clientCategory', function ($q) use ($request) {
+                    $q->where('name', $request->input('category_name'));
+                });
             }
             $briefing['clients'] = $query->withSum('invoices as total_revenue', 'total_amount', function ($query) {
                 $query->where('status', 'paid')->where('type', 'Income');

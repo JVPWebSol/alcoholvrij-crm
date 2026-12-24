@@ -29,6 +29,7 @@
    - [Marketing](#marketing)
    - [Management & Reporting](#management--reporting)
    - [Approvals](#approvals)
+   - [Briefing](#briefing)
 10. [Data Models](#data-models)
 11. [Integration Examples](#integration-examples)
 12. [Security Best Practices](#security-best-practices)
@@ -485,6 +486,8 @@ List all clients with optional filtering.
 | `per_page` | integer | Items per page (default: 25) |
 | `is_active` | boolean | Filter by active status |
 | `category` | string | Filter by client category |
+| `client_category_id` | string | Filter by client category ID (comma-separated for multiple) |
+| `category_name` | string | Filter by client category name |
 | `search` | string | Search by name or VAT number |
 
 **Response (200 OK):** Paginated list of Client objects.
@@ -998,6 +1001,41 @@ Update an approval request (approve/reject).
 ```
 
 **Response (200 OK):** Updated ApprovalLog object.
+
+---
+
+### Briefing
+
+#### GET /briefing/daily
+
+Get the daily briefing with optional sections and filters.
+
+**Authentication:** `briefing:read`
+
+**Query Parameters:**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `date` | date | Briefing date (default: today) |
+| `sections` | string | Comma-separated section names (default: overview,clients,stock,tasks,appointments) |
+| `sales_rep` | string | Filter by sales rep |
+| `category` | string | Filter by client category (manual string) |
+| `client_category_id` | string | Filter by client category ID (comma-separated for multiple) |
+| `category_name` | string | Filter by client category name |
+| `inactive_days` | integer | Days of inactivity threshold (default: 30) |
+| `inactive_limit` | integer | Max inactive clients to return (default: 20) |
+| `min_score` | integer | Minimum prospect score (default: 70) |
+| `prospect_limit` | integer | Max prospects to return (default: 10) |
+
+**Response (200 OK):** Briefing data object with requested sections.
+
+#### GET /briefing/sections
+
+List available briefing sections.
+
+**Authentication:** `briefing:read`
+
+**Response (200 OK):** List of available briefing sections.
 
 ---
 

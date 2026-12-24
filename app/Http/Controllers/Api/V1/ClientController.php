@@ -17,10 +17,29 @@ class ClientController extends Controller
      */
     public function index(Request $request)
     {
+        $request->validate([
+            'category' => 'nullable|string',
+            'subcategory' => 'nullable|string',
+            'client_category_id' => 'nullable|string', // comma-separated category IDs
+            'category_name' => 'nullable|string',
+            'inactive_days' => 'nullable|integer|min:1',
+            'responsible_sales' => 'nullable|string',
+            'is_active' => 'nullable|boolean',
+        ]);
+
         $query = Client::with(['category', 'subcategory', 'branches', 'contacts']);
 
         if ($request->has('category')) {
             $query->where('category', $request->input('category'));
+        }
+        if ($request->has('client_category_id')) {
+            $categoryIds = array_map('trim', explode(',', $request->input('client_category_id')));
+            $query->whereIn('client_category_id', $categoryIds);
+        }
+        if ($request->has('category_name')) {
+            $query->whereHas('clientCategory', function ($q) {
+                $q->where('name', $request->input('category_name'));
+            });
         }
         if ($request->has('subcategory')) {
             $query->where('client_subcategory_id', $request->input('subcategory'));
