@@ -122,6 +122,9 @@ class ProspectResource extends Resource
                     ->searchable(),
                 Tables\Columns\TextColumn::make('phone')
                     ->searchable(),
+                Tables\Columns\TextColumn::make('postal_code')
+                    ->label('Postcode')
+                    ->getStateUsing(fn ($record): ?string => self::extractPostalCode($record)),
                 Tables\Columns\TextColumn::make('source')
                     ->badge()
                     ->searchable(),
@@ -134,7 +137,7 @@ class ProspectResource extends Resource
                 Tables\Columns\TextColumn::make('target_group')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('responsibleSales.name')
-                    ->searchable(),
+                    ->searchable(),                
                 Tables\Columns\IconColumn::make('is_converted_to_client')
                     ->boolean(),
             ])
@@ -164,6 +167,20 @@ class ProspectResource extends Resource
                     ]),
                 Tables\Filters\SelectFilter::make('responsible_sales')
                     ->relationship('responsibleSales', 'name'),
+                \Filament\Tables\Filters\Filter::make('postal_code')
+                    ->form([
+                        \Filament\Forms\Components\TextInput::make('postal_code')
+                            ->label('Postcode'),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query->when(
+                            $data['postal_code'] ?? null,
+                            fn (Builder $query, string $search): Builder => $query->whereRaw(
+                                "JSON_UNQUOTE(JSON_EXTRACT(enrichment, '$.google_places.google_formatted_address')) LIKE ?",
+                                ["%{$search}%"]
+                            )
+                        );
+                    }),
             ])
             ->headerActions([
                 \Filament\Actions\CreateAction::make(),
@@ -173,6 +190,7 @@ class ProspectResource extends Resource
                 \Filament\Actions\EditAction::make(),
                 \Filament\Actions\DeleteAction::make(),
             ])
+            ->recordUrl(fn ($record): string => static::getUrl('edit', ['record' => $record]))
             ->bulkActions([
                 \Filament\Actions\BulkActionGroup::make([
                     \Filament\Actions\DeleteBulkAction::make(),
@@ -185,6 +203,29 @@ class ProspectResource extends Resource
         return [
             //
         ];
+    }
+
+    public static function getRecordUrl($record): string
+    {
+        return static::getUrl('edit', ['record' => $record]);
+    }
+
+    public static function extractPostalCode($record): ?string
+    {
+        $enrichment = $record->enrichment;
+        if (!is_array($enrichment)) {
+            return null;
+        }
+        $googlePlaces = $enrichment['google_places'] ?? null;
+        if (!is_array($googlePlaces)) {
+            return null;
+        }
+        $address = $googlePlaces['google_formatted_address'] ?? null;
+        if (!$address) {
+            return null;
+        }
+        preg_match('/\b(\d{4})\b/', $address, $matches);
+        return $matches[1] ?? null;
     }
 
     public static function getPages(): array
