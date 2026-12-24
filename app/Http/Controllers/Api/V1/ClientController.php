@@ -20,7 +20,8 @@ class ClientController extends Controller
         $request->validate([
             'category' => 'nullable|string',
             'subcategory' => 'nullable|string',
-            'client_category_id' => 'nullable|string', // comma-separated category IDs
+            'client_category_id' => 'nullable|string', // comma-separated category IDs (include)
+            'exclude_client_category_id' => 'nullable|string', // comma-separated category IDs (exclude)
             'category_name' => 'nullable|string',
             'inactive_days' => 'nullable|integer|min:1',
             'responsible_sales' => 'nullable|string',
@@ -35,6 +36,10 @@ class ClientController extends Controller
         if ($request->has('client_category_id')) {
             $categoryIds = array_map('trim', explode(',', $request->input('client_category_id')));
             $query->whereIn('client_category_id', $categoryIds);
+        }
+        if ($request->has('exclude_client_category_id')) {
+            $excludeIds = array_map('trim', explode(',', $request->input('exclude_client_category_id')));
+            $query->whereNotIn('client_category_id', $excludeIds);
         }
         if ($request->has('category_name')) {
             $query->whereHas('clientCategory', function ($q) {

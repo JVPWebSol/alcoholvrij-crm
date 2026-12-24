@@ -218,6 +218,84 @@ class BriefingCategoryFilterTest extends TestCase
     }
 
     /** @test */
+    public function test_briefing_daily_clients_exclude_client_category_id(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $categoryA = ClientCategory::create(['name' => 'Horeca', 'slug' => 'horeca']);
+        $categoryB = ClientCategory::create(['name' => 'Retail', 'slug' => 'retail']);
+        $categoryC = ClientCategory::create(['name' => 'Wholesale', 'slug' => 'wholesale']);
+
+        $clientA = $this->createClientWithCategory('Client A', $categoryA, 'davy');
+        $clientB = $this->createClientWithCategory('Client B', $categoryB, 'davy');
+        $clientC = $this->createClientWithCategory('Client C', $categoryC, 'davy');
+
+        Sanctum::actingAs($admin, ['briefing:read']);
+
+        // Exclude category A (Horeca) - should return B and C
+        $response = $this->getJson('/api/v1/briefing/daily?sections=clients&exclude_client_category_id=' . $categoryA->id);
+
+        $response->assertStatus(200);
+        $clients = $response->json('data.clients');
+        $this->assertCount(2, $clients);
+        $returnedIds = collect($clients)->pluck('id')->toArray();
+        $this->assertNotContains($clientA->id, $returnedIds);
+        $this->assertContains($clientB->id, $returnedIds);
+        $this->assertContains($clientC->id, $returnedIds);
+    }
+
+    /** @test */
+    public function test_briefing_daily_clients_exclude_client_category_id_multiple(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $categoryA = ClientCategory::create(['name' => 'Horeca', 'slug' => 'horeca']);
+        $categoryB = ClientCategory::create(['name' => 'Retail', 'slug' => 'retail']);
+        $categoryC = ClientCategory::create(['name' => 'Wholesale', 'slug' => 'wholesale']);
+
+        $clientA = $this->createClientWithCategory('Client A', $categoryA, 'davy');
+        $clientB = $this->createClientWithCategory('Client B', $categoryB, 'davy');
+        $clientC = $this->createClientWithCategory('Client C', $categoryC, 'davy');
+
+        Sanctum::actingAs($admin, ['briefing:read']);
+
+        // Exclude categories A and B - should return only C
+        $response = $this->getJson('/api/v1/briefing/daily?sections=clients&exclude_client_category_id=' . $categoryA->id . ',' . $categoryB->id);
+
+        $response->assertStatus(200);
+        $clients = $response->json('data.clients');
+        $this->assertCount(1, $clients);
+        $this->assertEquals($clientC->id, $clients[0]['id']);
+    }
+
+    /** @test */
+    public function test_briefing_daily_clients_exclude_client_category_id_with_include(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $categoryA = ClientCategory::create(['name' => 'Horeca', 'slug' => 'horeca']);
+        $categoryB = ClientCategory::create(['name' => 'Retail', 'slug' => 'retail']);
+        $categoryC = ClientCategory::create(['name' => 'Wholesale', 'slug' => 'wholesale']);
+
+        $clientA = $this->createClientWithCategory('Client A', $categoryA, 'davy');
+        $clientB = $this->createClientWithCategory('Client B', $categoryB, 'davy');
+        $clientC = $this->createClientWithCategory('Client C', $categoryC, 'davy');
+
+        Sanctum::actingAs($admin, ['briefing:read']);
+
+        // Include A and B, but exclude B - should return only A
+        $response = $this->getJson('/api/v1/briefing/daily?sections=clients&client_category_id=' . $categoryA->id . ',' . $categoryB->id . '&exclude_client_category_id=' . $categoryB->id);
+
+        $response->assertStatus(200);
+        $clients = $response->json('data.clients');
+        $this->assertCount(1, $clients);
+        $this->assertEquals($clientA->id, $clients[0]['id']);
+    }
+
+    /** @test */
     public function test_briefing_daily_clients_response_has_valid_json_shape(): void
     {
         $admin = User::factory()->create();

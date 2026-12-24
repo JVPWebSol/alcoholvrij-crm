@@ -486,7 +486,8 @@ List all clients with optional filtering.
 | `per_page` | integer | Items per page (default: 25) |
 | `is_active` | boolean | Filter by active status |
 | `category` | string | Filter by client category |
-| `client_category_id` | string | Filter by client category ID (comma-separated for multiple) |
+| `client_category_id` | string | Filter by client category ID (comma-separated for multiple, include) |
+| `exclude_client_category_id` | string | Exclude clients with these category IDs (comma-separated for multiple) |
 | `category_name` | string | Filter by client category name |
 | `search` | string | Search by name or VAT number |
 
@@ -1020,7 +1021,8 @@ Get the daily briefing with optional sections and filters.
 | `sections` | string | Comma-separated section names (default: overview,clients,stock,tasks,appointments) |
 | `sales_rep` | string | Filter by sales rep |
 | `category` | string | Filter by client category (manual string) |
-| `client_category_id` | string | Filter by client category ID (comma-separated for multiple) |
+| `client_category_id` | string | Filter by client category ID (comma-separated for multiple, include) |
+| `exclude_client_category_id` | string | Exclude clients with these category IDs (comma-separated for multiple) |
 | `category_name` | string | Filter by client category name |
 | `inactive_days` | integer | Days of inactivity threshold (default: 30) |
 | `inactive_limit` | integer | Max inactive clients to return (default: 20) |
