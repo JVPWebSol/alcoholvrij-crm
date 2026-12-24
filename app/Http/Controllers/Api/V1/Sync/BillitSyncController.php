@@ -86,6 +86,9 @@ class BillitSyncController extends Controller
                 if ($request->has('invoice_lines')) {
                     $this->syncInvoiceLines($request->input('invoice_lines'), $log, $errors);
                 }
+
+                // Refresh last_purchase_at on all clients based on their latest invoice
+                $this->refreshClientLastPurchaseAt($log, $errors);
             });
         } catch (\Exception $e) {
             $errors[] = $e->getMessage();
@@ -401,6 +404,33 @@ class BillitSyncController extends Controller
                 $log->increment('invoice_lines_skipped');
                 $errors[] = 'Invoice line sync error: ' . $e->getMessage();
             }
+        }
+    }
+
+    /**
+     * Refresh last_purchase_at on all active clients based on their latest
+     * non-draft, non-topay invoice date. This ensures the clients_inactive
+     * briefing section can correctly filter by inactive_days.
+     */
+    private function refreshClientLastPurchaseAt(BillitSyncLog $log, array &$errors): void
+    {
+        try {
+            $clients = Client::where('is_active', true)->get();
+
+            foreach ($clients as $client) {
+                try {
+                    $lastPurchaseDate = $client->invoices()
+                        ->whereNotIn('status', ['draft', 'topay'])
+                        ->latest('invoice_date')
+                        ->value('invoice_date');
+
+                    $client->update(['last_purchase_at' => $lastPurchaseDate]);
+                } catch (\Exception $e) {
+                    $errors[] = 'Failed to refresh last_purchase_at for client ' . $client->id . ': ' . $e->getMessage();
+                }
+            }
+        } catch (\Exception $e) {
+            $errors[] = 'refreshClientLastPurchaseAt error: ' . $e->getMessage();
         }
     }
 }
