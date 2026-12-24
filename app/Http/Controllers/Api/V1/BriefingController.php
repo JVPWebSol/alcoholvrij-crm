@@ -25,11 +25,20 @@ class BriefingController extends Controller
             'sections' => 'nullable|string', // comma-separated section names
             'sales_rep' => 'nullable|string',
             'category' => 'nullable|string',
+            'inactive_days' => 'nullable|integer|min:1',
+            'inactive_limit' => 'nullable|integer|min:1',
+            'min_score' => 'nullable|integer|min:0|max:100',
+            'prospect_limit' => 'nullable|integer|min:1',
         ]);
 
         $date = $request->input('date', now()->toDateString());
         $sections = $request->input('sections', 'overview,clients,stock,tasks,appointments');
         $sectionList = array_map('trim', explode(',', $sections));
+
+        $inactiveDays = $request->input('inactive_days', 30);
+        $inactiveLimit = $request->input('inactive_limit', 20);
+        $minScore = $request->input('min_score', 70);
+        $prospectLimit = $request->input('prospect_limit', 10);
 
         $briefing = [];
 
@@ -52,9 +61,32 @@ class BriefingController extends Controller
             $briefing['clients'] = $query->with('invoices')->latest()->limit(20)->get();
         }
 
+        if (in_array('clients_inactive', $sectionList)) {
+            $briefing['clients_inactive'] = Client::where('is_active', true)
+                ->where(function ($query) use ($inactiveDays) {
+                    $query->where('last_purchase_at', '<', now()->subDays($inactiveDays))
+                        ->orWhereNull('last_purchase_at');
+                })
+                ->orderByRaw('last_purchase_at IS NULL, last_purchase_at ASC')
+                ->limit($inactiveLimit)
+                ->get()
+                ->map(function ($client) {
+                    return [
+                        'id' => $client->id,
+                        'name' => $client->name,
+                        'category' => $client->category,
+                        'last_purchase_at' => $client->last_purchase_at ? $client->last_purchase_at->format('Y-m-d') : null,
+                        'days_since_last_order' => $client->last_purchase_at ? $client->last_purchase_at->diffInDays(now()) : null,
+                        'total_revenue' => $client->total_revenue,
+                        'client_category_id' => $client->client_category_id,
+                        'vat_number' => $client->vat_number,
+                    ];
+                });
+        }
+
         if (in_array('stock', $sectionList)) {
             $briefing['stock'] = [
-                'low_stock_products' => Product::whereColumn('safety_stock', '>', 0)
+                'low_stock_products' => Product::where('safety_stock', '>', 0)
                     ->get()->filter(fn ($p) => $p->stockMovements()->sum('quantity') < $p->safety_stock)
                     ->count(),
             ];
@@ -76,7 +108,35 @@ class BriefingController extends Controller
             $briefing['appointments'] = $query->orderBy('starts_at')->get();
         }
 
-        return response()->json($briefing);
+        if (in_array('prospects', $sectionList)) {
+            $briefing['prospects'] = Prospect::where('is_converted_to_client', false)
+                ->where('score', '>=', $minScore)
+                ->orderBy('score', 'desc')
+                ->orderBy('created_at', 'desc')
+                ->limit($prospectLimit)
+                ->get()
+                ->map(function ($prospect) {
+                    return [
+                        'id' => $prospect->id,
+                        'name' => $prospect->name,
+                        'company' => $prospect->company,
+                        'email' => $prospect->email,
+                        'phone' => $prospect->phone,
+                        'score' => $prospect->score,
+                        'pipeline_status' => $prospect->pipeline_status,
+                        'target_group' => $prospect->target_group,
+                        'responsible_sales' => $prospect->responsible_sales,
+                        'source' => $prospect->source,
+                    ];
+                });
+        }
+
+        return response()->json([
+            'data' => $briefing,
+            'meta' => [
+                'last_sync' => now()->toISOString(),
+            ],
+        ]);
     }
 
     /**
@@ -88,9 +148,11 @@ class BriefingController extends Controller
             'sections' => [
                 ['key' => 'overview', 'label' => 'Overview', 'description' => 'High-level KPIs for the day'],
                 ['key' => 'clients', 'label' => 'Clients', 'description' => 'Active clients and recent activity'],
+                ['key' => 'clients_inactive', 'label' => 'Inactive Clients', 'description' => 'Active clients without recent orders'],
                 ['key' => 'stock', 'label' => 'Stock', 'description' => 'Inventory alerts and reorder needs'],
                 ['key' => 'tasks', 'label' => 'Tasks', 'description' => 'Open and overdue tasks'],
                 ['key' => 'appointments', 'label' => 'Appointments', 'description' => 'Today\'s scheduled appointments'],
+                ['key' => 'prospects', 'label' => 'Prospects', 'description' => 'High-score, non-converted prospects'],
             ],
         ]);
     }
