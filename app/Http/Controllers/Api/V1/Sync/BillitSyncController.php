@@ -14,6 +14,7 @@ use App\Models\Product;
 use App\Models\Prospect;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
 
@@ -416,6 +417,8 @@ class BillitSyncController extends Controller
     {
         try {
             $clients = Client::where('is_active', true)->get();
+            $updated = 0;
+            $skipped = 0;
 
             foreach ($clients as $client) {
                 try {
@@ -424,11 +427,27 @@ class BillitSyncController extends Controller
                         ->latest('invoice_date')
                         ->value('invoice_date');
 
-                    $client->update(['last_purchase_at' => $lastPurchaseDate]);
+                    if ($lastPurchaseDate) {
+                        $client->update(['last_purchase_at' => $lastPurchaseDate]);
+                        $updated++;
+                        Log::debug('refreshClientLastPurchaseAt', [
+                            'client_id' => $client->id,
+                            'client_name' => $client->name,
+                            'last_purchase_at' => $lastPurchaseDate,
+                        ]);
+                    } else {
+                        $skipped++;
+                    }
                 } catch (\Exception $e) {
                     $errors[] = 'Failed to refresh last_purchase_at for client ' . $client->id . ': ' . $e->getMessage();
                 }
             }
+
+            Log::debug('refreshClientLastPurchaseAt summary', [
+                'total_clients' => count($clients),
+                'updated' => $updated,
+                'skipped_no_invoices' => $skipped,
+            ]);
         } catch (\Exception $e) {
             $errors[] = 'refreshClientLastPurchaseAt error: ' . $e->getMessage();
         }

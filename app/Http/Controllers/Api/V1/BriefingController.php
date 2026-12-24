@@ -11,6 +11,7 @@ use App\Models\Task;
 use App\Models\Prospect;
 use App\Models\Appointment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
 class BriefingController extends Controller
@@ -46,7 +47,22 @@ class BriefingController extends Controller
             $briefing['overview'] = [
                 'date' => $date,
                 'total_clients' => Client::where('is_active', true)->count(),
-                'total_revenue' => Invoice::where('status', 'paid')->sum('total_amount'),
+                'current_month_income' => Invoice::where('status', 'paid')
+                    ->where('type', 'Income')
+                    ->whereBetween('invoice_date', [now()->startOfMonth(), now()->endOfMonth()])
+                    ->sum('total_amount'),
+                'previous_month_income' => Invoice::where('status', 'paid')
+                    ->where('type', 'Income')
+                    ->whereBetween('invoice_date', [now()->subMonth()->startOfMonth(), now()->subMonth()->endOfMonth()])
+                    ->sum('total_amount'),
+                'current_month_costs' => Invoice::where('status', 'paid')
+                    ->where('type', 'Cost')
+                    ->whereBetween('invoice_date', [now()->startOfMonth(), now()->endOfMonth()])
+                    ->sum('total_amount'),
+                'previous_month_costs' => Invoice::where('status', 'paid')
+                    ->where('type', 'Cost')
+                    ->whereBetween('invoice_date', [now()->subMonth()->startOfMonth(), now()->subMonth()->endOfMonth()])
+                    ->sum('total_amount'),
                 'open_tasks' => Task::where('status', 'open')->count(),
                 'overdue_tasks' => Task::where('status', 'overdue')->count(),
                 'today_appointments' => Appointment::whereDate('starts_at', $date)->count(),
@@ -58,18 +74,34 @@ class BriefingController extends Controller
             if ($request->has('category')) {
                 $query->where('category', $request->input('category'));
             }
-            $briefing['clients'] = $query->with('invoices')->latest()->limit(20)->get();
+            $briefing['clients'] = $query->withSum('invoices as total_revenue', 'total_amount', function ($query) {
+                $query->where('status', 'paid')->where('type', 'Income');
+            })->latest()->limit(20)->get();
         }
 
         if (in_array('clients_inactive', $sectionList)) {
-            $briefing['clients_inactive'] = Client::where('is_active', true)
-                ->where(function ($query) use ($inactiveDays) {
-                    $query->where('last_purchase_at', '<', now()->subDays($inactiveDays))
+            $cutoffDate = now()->subDays($inactiveDays);
+            Log::debug('clients_inactive debug', [
+                'inactive_days' => $inactiveDays,
+                'cutoff_date' => $cutoffDate->toDateTimeString(),
+                'inactive_limit' => $inactiveLimit,
+            ]);
+
+            $query = Client::where('is_active', true)
+                ->where(function ($q) use ($cutoffDate) {
+                    $q->where('last_purchase_at', '<', $cutoffDate)
                         ->orWhereNull('last_purchase_at');
                 })
+                ->where('category', 'customer');
+
+            $totalMatching = $query->count();
+            Log::debug('clients_inactive debug', [
+                'total_matching_before_limit' => $totalMatching,
+            ]);
+
+            $briefing['clients_inactive'] = $query
                 ->orderByRaw('last_purchase_at IS NULL, last_purchase_at ASC')
                 ->limit($inactiveLimit)
-                ->where('category', 'customer')
                 ->get()
                 ->map(function ($client) {
                     $lastPurchaseAt = $client->last_purchase_at;
@@ -86,6 +118,11 @@ class BriefingController extends Controller
                         'vat_number' => $client->vat_number,
                     ];
                 });
+
+            Log::debug('clients_inactive debug', [
+                'returned_count' => count($briefing['clients_inactive']),
+                'clients' => $briefing['clients_inactive'],
+            ]);
         }
 
         if (in_array('stock', $sectionList)) {
