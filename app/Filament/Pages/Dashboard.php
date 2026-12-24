@@ -16,6 +16,11 @@ class Dashboard extends BaseDashboard
         $this->period = request('period', 'year');
     }
 
+    public function getColumns(): int | array
+    {
+        return 2;
+    }
+
     /*protected function getHeaderActions(): array
     {
         $periods = [

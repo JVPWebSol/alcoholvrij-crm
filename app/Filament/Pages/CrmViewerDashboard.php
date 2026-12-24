@@ -19,6 +19,11 @@ class CrmViewerDashboard extends BaseDashboard
         return 'Dashboard';
     }
 
+    public function getColumns(): int | array
+    {
+        return 2;
+    }
+
     public function getWidgets(): array
     {
         return [

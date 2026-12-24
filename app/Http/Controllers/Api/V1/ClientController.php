@@ -32,7 +32,7 @@ class ClientController extends Controller
                     ->orWhereNull('last_purchase_at');
             });
         }
-        if ($request->has('responsible_sales')) {
+        if ($request->filled('responsible_sales')) {
             $query->where('responsible_aftersales', $request->input('responsible_sales'));
         }
         if ($request->has('is_active')) {

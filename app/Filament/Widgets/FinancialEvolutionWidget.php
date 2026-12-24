@@ -8,6 +8,8 @@ use Filament\Widgets\ChartWidget;
 
 class FinancialEvolutionWidget extends ChartWidget
 {
+    protected array|string|int $columnSpan = 1;
+
     public function getHeading(): string
     {
         return 'Financial Evolution';

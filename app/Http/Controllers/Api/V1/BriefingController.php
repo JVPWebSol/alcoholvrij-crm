@@ -49,7 +49,7 @@ class BriefingController extends Controller
             if ($request->has('category')) {
                 $query->where('category', $request->input('category'));
             }
-            if ($request->has('sales_rep')) {
+            if ($request->filled('sales_rep')) {
                 $query->where('responsible_aftersales', $request->input('sales_rep'));
             }
             $briefing['clients'] = $query->with('invoices')->latest()->limit(20)->get();
@@ -65,7 +65,7 @@ class BriefingController extends Controller
 
         if (in_array('tasks', $sectionList)) {
             $query = Task::where('status', 'open');
-            if ($request->has('sales_rep')) {
+            if ($request->filled('sales_rep')) {
                 $query->where('assigned_to', $request->input('sales_rep'));
             }
             $briefing['tasks'] = $query->orderBy('due_at')->limit(20)->get();
@@ -73,7 +73,7 @@ class BriefingController extends Controller
 
         if (in_array('appointments', $sectionList)) {
             $query = Appointment::whereDate('starts_at', $date);
-            if ($request->has('sales_rep')) {
+            if ($request->filled('sales_rep')) {
                 $query->where('sales_rep', $request->input('sales_rep'));
             }
             $briefing['appointments'] = $query->orderBy('starts_at')->get();

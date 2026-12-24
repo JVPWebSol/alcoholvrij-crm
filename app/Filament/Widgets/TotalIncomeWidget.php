@@ -8,6 +8,8 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class TotalIncomeWidget extends BaseWidget
 {
+    protected array|string|int $columnSpan = 1;
+
     protected function getStats(): array
     {
         $total = Invoice::where('type', 'Income')
@@ -20,5 +22,10 @@ class TotalIncomeWidget extends BaseWidget
                 ->descriptionIcon('heroicon-m-currency-dollar')
                 ->color('success'),
         ];
+    }
+
+    protected function getColumns(): int | array
+    {
+        return 1;
     }
 }
