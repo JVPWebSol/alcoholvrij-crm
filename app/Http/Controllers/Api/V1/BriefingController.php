@@ -71,12 +71,15 @@ class BriefingController extends Controller
                 ->limit($inactiveLimit)
                 ->get()
                 ->map(function ($client) {
+                    $lastPurchaseAt = $client->last_purchase_at;
+                    $isCarbon = $lastPurchaseAt instanceof Carbon;
+
                     return [
                         'id' => $client->id,
                         'name' => $client->name,
                         'category' => $client->category,
-                        'last_purchase_at' => $client->last_purchase_at ? $client->last_purchase_at->format('Y-m-d') : null,
-                        'days_since_last_order' => $client->last_purchase_at ? $client->last_purchase_at->diffInDays(now()) : null,
+                        'last_purchase_at' => $isCarbon ? $lastPurchaseAt->format('Y-m-d') : ($lastPurchaseAt ? (string) $lastPurchaseAt : null),
+                        'days_since_last_order' => $isCarbon ? $lastPurchaseAt->diffInDays(now()) : ($lastPurchaseAt ? Carbon::parse($lastPurchaseAt)->diffInDays(now()) : null),
                         'total_revenue' => $client->total_revenue,
                         'client_category_id' => $client->client_category_id,
                         'vat_number' => $client->vat_number,
