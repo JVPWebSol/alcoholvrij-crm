@@ -164,7 +164,8 @@ class ClientResource extends Resource
                     ->color(fn (string $state): string => $state === 'supplier' ? 'danger' : 'success'),
                 Tables\Columns\TextColumn::make('clientCategory.name')
                     ->label('Category')
-                    ->searchable(),
+                    ->searchable()
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('responsible_aftersales'),
                 Tables\Columns\TextColumn::make('total_revenue')
                     ->money('EUR')
@@ -173,11 +174,7 @@ class ClientResource extends Resource
                     ->badge(),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('category')
-                    ->options([
-                        'customer' => 'Customer',
-                        'supplier' => 'Supplier',
-                    ]),
+                
                 Tables\Filters\SelectFilter::make('client_category_id')
                     ->relationship('clientCategory', 'name'),
                 Tables\Filters\SelectFilter::make('is_active')
