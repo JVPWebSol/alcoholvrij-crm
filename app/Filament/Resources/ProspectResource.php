@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\ProspectResource\Pages;
 use App\Models\Prospect;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -34,6 +35,21 @@ class ProspectResource extends Resource
                             ->maxLength(255),
                         Forms\Components\TextInput::make('company')
                             ->maxLength(255),
+                        Forms\Components\Select::make('type')
+                            ->label('Type / Category')
+                            ->options([
+                                'bar_cafe' => 'Bar/Café',
+                                'restaurant_brasserie' => 'Restaurant/Brasserie',
+                                'hotel' => 'Hotel(s)',
+                                'event_location' => 'Event locatie/feestzaal',
+                                'drinks_trade' => 'Drankenhandel',
+                                'wholesale' => 'Groothandel',
+                                'webshop' => 'Webshop',
+                                'government' => 'Overheid',
+                                'caterer_traiteur' => 'Cateraar/traiteur',
+                                'other' => 'Overige',
+                            ])
+                            ->searchable(),
                         Forms\Components\TextInput::make('email')
                             ->email()
                             ->maxLength(255),
@@ -41,24 +57,33 @@ class ProspectResource extends Resource
                             ->tel()
                             ->maxLength(50),
                         Forms\Components\Select::make('source')
+                            ->label('Soort / Bron')
                             ->options([
-                                'website' => 'Website',
-                                'cold_call' => 'Cold Call',
-                                'referral' => 'Referral',
-                                'event' => 'Event',
-                                'other' => 'Other',
+                                'cold_calling' => 'Cold calling',
+                                'via_via_contact' => 'Via via contact',
+                                'gekende_interesse' => 'Gekende interesse',
+                                'ons_gecontacteerd' => 'Ons gecontacteerd',
+                                'bestaande_klant' => 'Bestaande klant',
+                                'verloren_klant' => 'Verloren klant',
+                                'beurs_contact' => 'Beurs contact',
+                                'prospectie_gedaan' => 'Prospectie gedaan',
                             ])
                             ->searchable(),
                         Forms\Components\TextInput::make('score')
                             ->numeric(),
                         Forms\Components\Select::make('pipeline_status')
+                            ->label('Status')
                             ->options([
-                                'new' => 'New',
-                                'called' => 'Called',
-                                'appointment' => 'Appointment',
-                                'proposal' => 'Proposal',
-                                'won' => 'Won',
-                                'lost' => 'Lost',
+                                'te_contacteren' => 'Te contacteren',
+                                'geen_feedback' => 'Geen feedback',
+                                'geen_interesse' => 'Geen interesse',
+                                'geen_afspraak' => 'Geen afspraak',
+                                'mail_gestuurd' => 'Mail gestuurd',
+                                'afspraak' => 'Afspraak',
+                                'opnieuw_contacteren' => 'Opnieuw contacteren',
+                                'follow_up_plannen' => 'Follow up plannen',
+                                'reeds_klant' => 'Reeds klant',
+                                'nieuw' => 'Nieuw',
                             ])
                             ->searchable(),
                         Forms\Components\TextInput::make('target_group')
@@ -91,6 +116,8 @@ class ProspectResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('company')
                     ->searchable(),
+                Tables\Columns\TextColumn::make('type')
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('email')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('phone')
@@ -112,14 +139,28 @@ class ProspectResource extends Resource
                     ->boolean(),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('status')
+                Tables\Filters\SelectFilter::make('source')
                     ->options([
-                        'new' => 'New',
-                        'called' => 'Called',
-                        'appointment' => 'Appointment',
-                        'proposal' => 'Proposal',
-                        'won' => 'Won',
-                        'lost' => 'Lost',
+                        'cold_calling' => 'Cold calling',
+                        'via_via_contact' => 'Via via contact',
+                        'gekende_interesse' => 'Gekende interesse',
+                        'ons_gecontacteerd' => 'Ons gecontacteerd',
+                        'bestaande_klant' => 'Bestaande klant',
+                        'verloren_klant' => 'Verloren klant',
+                        'beurs_contact' => 'Beurs contact',
+                        'prospectie_gedaan' => 'Prospectie gedaan',
+                    ]),
+                Tables\Filters\SelectFilter::make('pipeline_status')
+                    ->options([
+                        'te_contacteren' => 'Te contacteren',
+                        'geen_feedback' => 'Geen feedback',
+                        'geen_interesse' => 'Geen interesse',
+                        'geen_afspraak' => 'Geen afspraak',
+                        'mail_gestuurd' => 'Mail gestuurd',
+                        'afspraak' => 'Afspraak',
+                        'opnieuw_contacteren' => 'Opnieuw contacteren',
+                        'follow_up_plannen' => 'Follow up plannen',
+                        'reeds_klant' => 'Reeds klant',
                     ]),
                 Tables\Filters\SelectFilter::make('responsible_sales')
                     ->relationship('responsibleSales', 'name'),
@@ -153,6 +194,7 @@ class ProspectResource extends Resource
             'create' => Pages\CreateProspect::route('/create'),
             'edit' => Pages\EditProspect::route('/{record}/edit'),
             'view' => Pages\ViewProspect::route('/{record}'),
+            'import' => \App\Filament\Resources\ProspectResource\Pages\ImportProspects::route('/import'),
         ];
     }
 

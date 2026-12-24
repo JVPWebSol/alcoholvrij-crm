@@ -14,12 +14,12 @@ class Prospect extends Model
     use HasFactory, SoftDeletes;
 
     #[Fillable([
-        'name', 'company', 'email', 'phone', 'source', 'score', 'pipeline_status',
+        'name', 'company', 'type', 'email', 'phone', 'source', 'score', 'pipeline_status',
         'target_group', 'call_results', 'responsible_sales', 'enrichment',
         'is_converted_to_client',
     ])]
     protected $fillable = [
-        'name', 'company', 'email', 'phone', 'source', 'score', 'pipeline_status',
+        'name', 'company', 'type', 'email', 'phone', 'source', 'score', 'pipeline_status',
         'target_group', 'call_results', 'responsible_sales', 'enrichment',
         'is_converted_to_client',
     ];

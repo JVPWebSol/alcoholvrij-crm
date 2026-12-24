@@ -423,6 +423,7 @@ class BillitSyncController extends Controller
             foreach ($clients as $client) {
                 try {
                     $lastPurchaseDate = $client->invoices()
+                        ->where('type', $client->category === 'supplier' ? 'Cost' : 'Income')
                         ->whereNotIn('status', ['draft', 'topay'])
                         ->latest('invoice_date')
                         ->value('invoice_date');
