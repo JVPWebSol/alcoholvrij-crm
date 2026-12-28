@@ -138,7 +138,14 @@ class ImportBillitCustomers extends Command
             ];
 
             if ($client) {
-                $client->update($clientData);
+                // Preserve manual CRM category and notes on re-import
+                $manualCategory = $client->category;
+                $manualNotes = $client->notes;
+
+                $client->update(array_merge($clientData, [
+                    'category' => $manualCategory ?? $clientData['category'] ?? null,
+                    'notes' => $manualNotes ?? $clientData['notes'] ?? null,
+                ]));
                 $updated++;
             } else {
                 Client::create($clientData);
