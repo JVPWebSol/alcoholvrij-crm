@@ -126,6 +126,7 @@ class ClientResource extends Resource
                         TextEntry::make('is_active')
                             ->badge(),
                         TextEntry::make('is_prospect_converted')
+                            ->label('Lead Converted')
                             ->badge(),
                     ])
                     ->columns(2),

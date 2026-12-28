@@ -25,13 +25,23 @@ class ProspectResource extends Resource
 
     protected static BackedEnum|string|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Prospects';
+    protected static UnitEnum|string|null $navigationGroup = 'Leads';
+
+    public static function getLabel(): string
+    {
+        return 'Lead';
+    }
+
+    public static function getPluralLabel(): string
+    {
+        return 'Leads';
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->schema([
-                \Filament\Schemas\Components\Section::make('Prospect Information')
+                \Filament\Schemas\Components\Section::make('Lead Information')
                     ->schema([
                         Forms\Components\TextInput::make('name')
                             ->required()

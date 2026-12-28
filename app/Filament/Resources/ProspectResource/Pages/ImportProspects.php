@@ -67,7 +67,7 @@ class ImportProspects extends Page
         }
 
         Notification::make()
-            ->title('Prospects imported successfully')
+            ->title('Leads imported successfully')
             ->success()
             ->send();
 

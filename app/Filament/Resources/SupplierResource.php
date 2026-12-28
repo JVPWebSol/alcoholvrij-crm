@@ -116,7 +116,7 @@ class SupplierResource extends Resource
                         TextEntry::make('is_active')
                             ->label('Active'),
                         TextEntry::make('is_prospect_converted')
-                            ->label('Prospect Converted'),
+                            ->label('Lead Converted'),
                     ])
                     ->columns(2),
 
