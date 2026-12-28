@@ -25,6 +25,7 @@ return new class extends Migration
             $table->foreignId('responsible_sales')->nullable()->constrained('users')->onDelete('set null');
             $table->text('enrichment')->nullable(); // JSON enrichment data
             $table->boolean('is_converted_to_client')->default(false);
+            $table->string('supplier')->nullable()->after('is_converted_to_client');
             $table->timestamps();
             $table->softDeletes();
 

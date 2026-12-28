@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Permission;
 
 class UserSeeder extends Seeder
 {
@@ -16,40 +17,74 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
+        // Ensure roles exist
+        $roles = ['admin', 'sales-davy', 'sales-cedric', 'sales-nadine', 'sales-stephanie', 'marketing', 'telemarketing'];
+        foreach ($roles as $roleName) {
+            Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
+        }
+
         // Create users
-        $davy = User::factory()->create([
-            'name' => 'Davy',
-            'email' => 'davy@alcoholvrij.be',
-            'password' => bcrypt('password'),
-        ]);
+        $davy = User::updateOrCreate(
+            ['email' => 'davy@alcoholvrij.be'],
+            [
+                'name' => 'Davy',
+                'password' => bcrypt('Alcoholvrij123!'),
+            ]
+        );
         $davy->assignRole('sales-davy');
 
-        $cedric = User::factory()->create([
-            'name' => 'Cedric',
-            'email' => 'cedric@alcoholvrij.be',
-            'password' => bcrypt('password'),
-        ]);
+        $cedric = User::updateOrCreate(
+            ['email' => 'cedric@alcoholvrij.be'],
+            [
+                'name' => 'Cedric',
+                'password' => bcrypt('Alcoholvrij123!'),
+            ]
+        );
         $cedric->assignRole('sales-cedric');
 
-        $marketer = User::factory()->create([
-            'name' => 'Marketing',
-            'email' => 'marketing@alcoholvrij.be',
-            'password' => bcrypt('password'),
-        ]);
+        $nadine = User::updateOrCreate(
+            ['email' => 'nadine@alcoholvrij.be'],
+            [
+                'name' => 'Nadine',
+                'password' => bcrypt('Alcoholvrij123!'),
+            ]
+        );
+        $nadine->assignRole('sales-nadine');
+
+        $stefanie = User::updateOrCreate(
+            ['email' => 'stefanie@alcoholvrij.be'],
+            [
+                'name' => 'Stefanie',
+                'password' => bcrypt('Alcoholvrij123!'),
+            ]
+        );
+        $nadine->assignRole('sales-nadine');
+
+        $marketer = User::updateOrCreate(
+            ['email' => 'marketing@alcoholvrij.be'],
+            [
+                'name' => 'Marketing',
+                'password' => bcrypt('password'),
+            ]
+        );
         $marketer->assignRole('marketing');
 
-        $telemarketer = User::factory()->create([
-            'name' => 'Telemarketing',
-            'email' => 'telemarketing@alcoholvrij.be',
-            'password' => bcrypt('password'),
-        ]);
+        $telemarketer = User::updateOrCreate(
+            ['email' => 'telemarketing@alcoholvrij.be'],
+            [
+                'name' => 'Telemarketing',
+                'password' => bcrypt('password'),
+            ]
+        );
         $telemarketer->assignRole('telemarketing');
 
-        $adminUser = User::factory()->create([
-            'name' => 'Admin',
-            'email' => 'info@jvp-web.be',
-            'password' => bcrypt('Gooik1986!'),
-        ]);
+        $adminUser = User::updateOrCreate(
+            ['email' => 'info@jvp-web.be'],
+            [
+                'name' => 'JimboVPAdmin',
+                'password' => bcrypt('Gooik1986!'),
+            ]
+        );
         $adminUser->assignRole('admin');
     }
 }

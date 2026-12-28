@@ -16,12 +16,12 @@ class Prospect extends Model
     #[Fillable([
         'name', 'company', 'type', 'email', 'phone', 'source', 'score', 'pipeline_status',
         'target_group', 'call_results', 'responsible_sales', 'enrichment',
-        'is_converted_to_client',
+        'is_converted_to_client', 'supplier',
     ])]
     protected $fillable = [
         'name', 'company', 'type', 'email', 'phone', 'source', 'score', 'pipeline_status',
         'target_group', 'call_results', 'responsible_sales', 'enrichment',
-        'is_converted_to_client',
+        'is_converted_to_client', 'supplier',
     ];
 
     protected $casts = [
@@ -42,5 +42,10 @@ class Prospect extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
+    }
+
+    public function transcripts(): HasMany
+    {
+        return $this->hasMany(Transcript::class);
     }
 }

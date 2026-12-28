@@ -3,6 +3,9 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProspectResource\Pages;
+use App\Filament\Resources\ProspectResource\RelationManagers\AppointmentsRelationManager;
+use App\Filament\Resources\ProspectResource\RelationManagers\TasksRelationManager;
+use App\Filament\Resources\ProspectResource\RelationManagers\TranscriptsRelationManager;
 use App\Models\Prospect;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -94,16 +97,13 @@ class ProspectResource extends Resource
                             ->preload(),
                         Forms\Components\Toggle::make('is_converted_to_client')
                             ->default(false),
+                        Forms\Components\TextInput::make('supplier')
+                            ->label('Leverancier / Supplier')
+                            ->maxLength(255),
                     ])
-                    ->columns(2),
+                    ->columns(4)
+                    ->columnSpanFull(),
 
-                \Filament\Schemas\Components\Section::make('Enrichment & Call Results')
-                    ->schema([
-                        Forms\Components\Textarea::make('call_results')
-                            ->columnSpanFull(),
-                        Forms\Components\Textarea::make('enrichment')
-                            ->columnSpanFull(),
-                    ]),
             ]);
     }
 
@@ -201,7 +201,9 @@ class ProspectResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            TasksRelationManager::class,
+            AppointmentsRelationManager::class,
+            TranscriptsRelationManager::class,
         ];
     }
 

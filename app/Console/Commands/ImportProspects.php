@@ -2,7 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Appointment;
 use App\Models\Prospect;
+use App\Models\Task;
+use App\Models\Transcript;
 use App\Models\User;
 use App\Services\ProspectEnrichmentService;
 use Illuminate\Console\Attributes\Description;
@@ -50,6 +53,16 @@ class ImportProspects extends Command
         'Overige' => 'other',
     ];
 
+    private const FOLLOW_UP_STATUS_MAP = [
+        'Geen actie' => 'open',
+        'Geen interesse' => 'completed',
+        'Afspraak' => 'completed',
+        'Opnieuw contacteren' => 'open',
+        'Follow up plannen' => 'open',
+        'Mail gestuurd' => 'completed',
+        '' => 'open',
+    ];
+
     public function handle(): int
     {
         $filePath = $this->argument('file');
@@ -86,14 +99,17 @@ class ImportProspects extends Command
             $contactPerson = trim($row['Wie?'] ?? '');
             $phone = trim($row['Telefoon'] ?? '');
             $email = trim($row['Email'] ?? '');
+            $supplier = trim($row['Leverancier'] ?? null);
 
             if (empty($company)) {
                 $skipped++;
                 continue;
             }
 
-            // Check for duplicate by company name
-            if (Prospect::where('company', $company)->exists()) {
+            // Check for duplicate by company name AND city
+            if (Prospect::where('company', $company)
+                ->whereJsonContains('enrichment->csv_city', $city)
+                ->exists()) {
                 $skipped++;
                 continue;
             }
@@ -127,6 +143,7 @@ class ImportProspects extends Command
                 'pipeline_status' => $mappedPipelineStatus,
                 'target_group' => null,
                 'responsible_sales' => $resolvedSalesId,
+                'supplier' => $supplier,
                 'enrichment' => [
                     'csv_city' => $city,
                     'csv_status' => $status,
@@ -135,6 +152,80 @@ class ImportProspects extends Command
                     'csv_type' => $type,
                 ],
             ]);
+
+            // Create child records based on CSV action columns
+
+            // 1. Task — First contact (if Datum eerste contact present)
+            $firstContactDate = $this->parseCsvDate($row['Datum eerste contact'] ?? null);
+            $firstFeedback = trim($row['Eerste feedback'] ?? null);
+            if ($firstContactDate) {
+                Task::create([
+                    'prospect_id' => $prospect->id,
+                    'title' => 'Eerste contact',
+                    'type' => 'prospecting',
+                    'status' => 'completed',
+                    'assigned_to' => $resolvedSalesId,
+                    'due_at' => $firstContactDate . ' 09:00:00',
+                    'completed_at' => $firstContactDate . ' 09:00:00',
+                    'notes' => $firstFeedback,
+                ]);
+            }
+
+            // 2. Task — Second contact (if Datum 2e contact present)
+            $secondContactDate = $this->parseCsvDate($row['Datum 2e contact'] ?? null);
+            if ($secondContactDate) {
+                Task::create([
+                    'prospect_id' => $prospect->id,
+                    'title' => 'Tweede contact',
+                    'type' => 'prospecting',
+                    'status' => 'completed',
+                    'assigned_to' => $resolvedSalesId,
+                    'due_at' => $secondContactDate . ' 09:00:00',
+                    'completed_at' => $secondContactDate . ' 09:00:00',
+                    'notes' => null,
+                ]);
+            }
+
+            // 3. Appointment (if Datum afspraak present)
+            $appointmentDate = $this->parseCsvDate($row['Datum afspraak'] ?? null);
+            if ($appointmentDate) {
+                Appointment::create([
+                    'prospect_id' => $prospect->id,
+                    'title' => 'Afspraak',
+                    'sales_rep' => $resolvedSalesId,
+                    'starts_at' => $appointmentDate . ' 09:00:00',
+                    'ends_at' => null,
+                    'status' => 'scheduled',
+                    'google_event_id' => null,
+                    'notes' => null,
+                ]);
+            }
+
+            // 4. Task — Follow-up (if Datum follow up present)
+            $followUpDate = $this->parseCsvDate($row['Datum follow up'] ?? null);
+            if ($followUpDate) {
+                Task::create([
+                    'prospect_id' => $prospect->id,
+                    'title' => 'Follow up',
+                    'type' => 'auto_followup',
+                    'status' => $this->mapFollowUpStatus($row['Status follow up'] ?? null),
+                    'assigned_to' => $resolvedSalesId,
+                    'due_at' => $followUpDate . ' 09:00:00',
+                    'completed_at' => $followUpDate . ' 09:00:00',
+                    'notes' => trim($row['Follow up'] ?? null),
+                ]);
+            }
+
+            // 5. Transcript (if Eerste feedback present)
+            $firstFeedback = trim($row['Eerste feedback'] ?? null);
+            if ($firstFeedback) {
+                Transcript::create([
+                    'prospect_id' => $prospect->id,
+                    'transcript_text' => $firstFeedback,
+                    'source' => 'call',
+                    'audio_file_path' => null,
+                ]);
+            }
 
             // Enrich with Google Places data
             $enrichmentService = app(ProspectEnrichmentService::class);
@@ -175,6 +266,26 @@ class ImportProspects extends Command
         $this->info("  - Matched by 'Wie?' column: {$matchedByWie}");
 
         return 0;
+    }
+
+    /**
+     * Parse a CSV date string (d/m/Y) to Y-m-d format.
+     */
+    private function parseCsvDate(?string $value): ?string
+    {
+        if (empty($value)) {
+            return null;
+        }
+        $date = \DateTime::createFromFormat('d/m/Y', trim($value));
+        return $date ? $date->format('Y-m-d') : null;
+    }
+
+    /**
+     * Map Dutch follow-up status to internal status value.
+     */
+    private function mapFollowUpStatus(?string $status): string
+    {
+        return self::FOLLOW_UP_STATUS_MAP[$status] ?? 'open';
     }
 
     /**
