@@ -53,4 +53,32 @@ class Prospect extends Model
     {
         return $this->hasMany(Transcript::class);
     }
+
+    /**
+     * Get the latest contact date from tasks and appointments.
+     */
+    public function getLastContactDateAttribute(): ?\Carbon\Carbon
+    {
+        $dates = collect();
+
+        foreach ($this->tasks as $task) {
+            if ($task->due_at) {
+                $dates->push(\Carbon\Carbon::parse($task->due_at));
+            }
+            if ($task->completed_at) {
+                $dates->push(\Carbon\Carbon::parse($task->completed_at));
+            }
+        }
+
+        foreach ($this->appointments as $appointment) {
+            if ($appointment->starts_at) {
+                $dates->push(\Carbon\Carbon::parse($appointment->starts_at));
+            }
+            if ($appointment->ends_at) {
+                $dates->push(\Carbon\Carbon::parse($appointment->ends_at));
+            }
+        }
+
+        return $dates->max();
+    }
 }

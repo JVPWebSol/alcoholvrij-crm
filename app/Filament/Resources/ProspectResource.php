@@ -83,8 +83,6 @@ class ProspectResource extends Resource
                                 'prospectie_gedaan' => 'Prospectie gedaan',
                             ])
                             ->searchable(),
-                        Forms\Components\TextInput::make('score')
-                            ->numeric(),
                         Forms\Components\Select::make('pipeline_status')
                             ->label('Status')
                             ->options([
@@ -100,8 +98,6 @@ class ProspectResource extends Resource
                                 'nieuw' => 'Nieuw',
                             ])
                             ->searchable(),
-                        Forms\Components\TextInput::make('target_group')
-                            ->maxLength(100),
                         Forms\Components\Select::make('responsible_sales')
                             ->relationship('responsibleSales', 'name')
                             ->searchable()
@@ -168,6 +164,10 @@ class ProspectResource extends Resource
                     ->searchable(),
                 Tables\Columns\IconColumn::make('is_converted_to_client')
                     ->boolean(),
+                Tables\Columns\TextColumn::make('last_contact_date')
+                    ->label('Datum laatste contact')
+                    ->dateTime('d/m/Y H:i')
+                    ->sortable(),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('source')
@@ -271,6 +271,6 @@ class ProspectResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery();
+        return parent::getEloquentQuery()->with(['tasks', 'appointments']);
     }
 }
