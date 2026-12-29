@@ -44,10 +44,11 @@ class ProspectResource extends Resource
                 \Filament\Schemas\Components\Section::make('Lead Information')
                     ->schema([
                         Forms\Components\TextInput::make('name')
-                            ->required()
+                            ->label('Contacpersoon')                            
                             ->maxLength(255),
                         Forms\Components\TextInput::make('company')
-                            ->maxLength(255),
+                            ->maxLength(255)
+                            ->required(),
                         Forms\Components\Select::make('type')
                             ->label('Type / Category')
                             ->options([
@@ -110,6 +111,24 @@ class ProspectResource extends Resource
                         Forms\Components\TextInput::make('supplier')
                             ->label('Leverancier / Supplier')
                             ->maxLength(255),
+                        Forms\Components\TextInput::make('city')
+                            ->label('Stad / Gemeente')
+                            ->maxLength(255),
+                        Forms\Components\Select::make('responsible_follow_up')
+                            ->label('Verantwoordelijke Follow-up')
+                            ->relationship('responsibleFollowUp', 'name')
+                            ->searchable()
+                            ->preload(),
+                        Forms\Components\Select::make('follow_up_status')
+                            ->label('Follow-up Status')
+                            ->options([
+                                'te_bellen' => 'Te bellen',
+                                'later_terug_bellen' => 'Later terug bellen',
+                                'mail_versturen' => 'Mail versturen',
+                                'niet_meer_contacteren' => 'Niet meer contacteren',
+                                'opgepakt' => 'Opgepakt',
+                            ])
+                            ->searchable(),
                     ])
                     ->columns(4)
                     ->columnSpanFull(),
@@ -121,33 +140,32 @@ class ProspectResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
                 Tables\Columns\TextColumn::make('company')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('type')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('email')
+                Tables\Columns\TextColumn::make('city')
+                    ->label('Stad / Gemeente')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('phone')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('postal_code')
-                    ->label('Postcode')
-                    ->getStateUsing(fn ($record): ?string => self::extractPostalCode($record)),
                 Tables\Columns\TextColumn::make('source')
                     ->badge()
                     ->searchable(),
-                Tables\Columns\TextColumn::make('score')
-                    ->numeric()
-                    ->sortable(),
                 Tables\Columns\TextColumn::make('pipeline_status')
                     ->badge()
                     ->searchable(),
-                Tables\Columns\TextColumn::make('target_group')
+                Tables\Columns\TextColumn::make('supplier')
+                    ->label('Leverancier / Supplier')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('responsibleSales.name')
-                    ->searchable(),                
+                    ->label('Verantwoordelijke Sales')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('responsibleFollowUp.name')
+                    ->label('Verantwoordelijke Follow-up')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('follow_up_status')
+                    ->label('Follow-up Status')
+                    ->badge()
+                    ->searchable(),
                 Tables\Columns\IconColumn::make('is_converted_to_client')
                     ->boolean(),
             ])

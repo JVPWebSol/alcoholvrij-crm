@@ -16,12 +16,12 @@ class Prospect extends Model
     #[Fillable([
         'name', 'company', 'type', 'email', 'phone', 'source', 'score', 'pipeline_status',
         'target_group', 'call_results', 'responsible_sales', 'enrichment',
-        'is_converted_to_client', 'supplier',
+        'is_converted_to_client', 'supplier', 'city', 'responsible_follow_up', 'follow_up_status',
     ])]
     protected $fillable = [
         'name', 'company', 'type', 'email', 'phone', 'source', 'score', 'pipeline_status',
         'target_group', 'call_results', 'responsible_sales', 'enrichment',
-        'is_converted_to_client', 'supplier',
+        'is_converted_to_client', 'supplier', 'city', 'responsible_follow_up', 'follow_up_status',
     ];
 
     protected $casts = [
@@ -32,6 +32,11 @@ class Prospect extends Model
     public function responsibleSales(): BelongsTo
     {
         return $this->belongsTo(User::class, 'responsible_sales');
+    }
+
+    public function responsibleFollowUp(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsible_follow_up');
     }
 
     public function appointments(): HasMany

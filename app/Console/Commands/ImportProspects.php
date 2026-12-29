@@ -144,6 +144,7 @@ class ImportProspects extends Command
                 'target_group' => null,
                 'responsible_sales' => $resolvedSalesId,
                 'supplier' => $supplier,
+                'city' => $city,
                 'enrichment' => [
                     'csv_city' => $city,
                     'csv_status' => $status,
@@ -252,6 +253,12 @@ class ImportProspects extends Command
                     }
                 }
 
+                // Extract city/gemeente from Google Places formatted address
+                $googleCity = $this->extractCityFromAddress($placeData['google_formatted_address'] ?? null);
+                if ($googleCity && empty($city)) {
+                    $updateData['city'] = $googleCity;
+                }
+
                 $prospect->update($updateData);
                 $enriched++;
             }
@@ -266,6 +273,26 @@ class ImportProspects extends Command
         $this->info("  - Matched by 'Wie?' column: {$matchedByWie}");
 
         return 0;
+    }
+
+    /**
+     * Extract city/gemeente from a Google Places formatted address.
+     * Belgian addresses typically end with the postal code and city name.
+     * Example: "Korte Meer 49, 2000 Antwerpen" -> "Antwerpen"
+     */
+    private function extractCityFromAddress(?string $address): ?string
+    {
+        if (empty($address)) {
+            return null;
+        }
+
+        // Belgian address format: street, postal_code city
+        // Try to extract the city after the 4-digit postal code
+        if (preg_match('/\b\d{4}\s+(.+)$/', $address, $matches)) {
+            return trim($matches[1]);
+        }
+
+        return null;
     }
 
     /**
