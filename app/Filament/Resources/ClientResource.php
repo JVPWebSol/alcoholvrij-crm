@@ -195,6 +195,7 @@ class ClientResource extends Resource
         return [
             \App\Filament\Resources\ClientResource\RelationManagers\BranchesRelationManager::class,
             \App\Filament\Resources\ClientResource\RelationManagers\ContactsRelationManager::class,
+            \App\Filament\Resources\ClientResource\RelationManagers\InvoicesRelationManager::class,
         ];
     }
 
