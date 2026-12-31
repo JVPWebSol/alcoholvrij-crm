@@ -54,11 +54,11 @@ class UserSeeder extends Seeder
         $stefanie = User::updateOrCreate(
             ['email' => 'stefanie@alcoholvrij.be'],
             [
-                'name' => 'Stefanie',
+                'name' => 'Stephanie',
                 'password' => bcrypt('Alcoholvrij123!'),
             ]
         );
-        $nadine->assignRole('sales-nadine');
+        $stefanie->assignRole('sales-nadine');
 
         $marketer = User::updateOrCreate(
             ['email' => 'marketing@alcoholvrij.be'],

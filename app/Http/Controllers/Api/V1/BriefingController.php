@@ -50,19 +50,19 @@ class BriefingController extends Controller
             $briefing['overview'] = [
                 'date' => $date,
                 'total_clients' => Client::where('is_active', true)->count(),
-                'current_month_income' => Invoice::where('status', 'paid')
+                'current_month_income' => Invoice::whereNotIn('status', ['draft', 'topay'])
                     ->where('type', 'Income')
                     ->whereBetween('invoice_date', [now()->startOfMonth(), now()->endOfMonth()])
                     ->sum('total_amount'),
-                'previous_month_income' => Invoice::where('status', 'paid')
+                'previous_month_income' => Invoice::whereNotIn('status', ['draft', 'topay'])
                     ->where('type', 'Income')
                     ->whereBetween('invoice_date', [now()->subMonth()->startOfMonth(), now()->subMonth()->endOfMonth()])
                     ->sum('total_amount'),
-                'current_month_costs' => Invoice::where('status', 'paid')
+                'current_month_costs' => Invoice::whereNotIn('status', ['draft', 'topay'])
                     ->where('type', 'Cost')
                     ->whereBetween('invoice_date', [now()->startOfMonth(), now()->endOfMonth()])
                     ->sum('total_amount'),
-                'previous_month_costs' => Invoice::where('status', 'paid')
+                'previous_month_costs' => Invoice::whereNotIn('status', ['draft', 'topay'])
                     ->where('type', 'Cost')
                     ->whereBetween('invoice_date', [now()->subMonth()->startOfMonth(), now()->subMonth()->endOfMonth()])
                     ->sum('total_amount'),
