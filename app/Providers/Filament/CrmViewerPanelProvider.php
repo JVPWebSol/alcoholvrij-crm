@@ -6,6 +6,7 @@ use App\Filament\Pages\CrmViewerDashboard;
 use App\Filament\Resources\ClientBranchResource;
 use App\Filament\Resources\ClientResource;
 use App\Filament\Resources\CreditNoteResource;
+use App\Filament\Resources\SupplierResource;
 use App\Filament\Resources\InvoiceResource;
 use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProspectResource;
@@ -41,6 +42,7 @@ class CrmViewerPanelProvider extends PanelProvider
             ->resources([
                 ClientResource::class,
                 ClientBranchResource::class,
+                SupplierResource::class,
                 InvoiceResource::class,
                 CreditNoteResource::class,
                 ProductResource::class,
