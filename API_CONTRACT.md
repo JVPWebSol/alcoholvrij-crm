@@ -470,6 +470,109 @@ Idempotent daily batch upsert for bank transactions from parsed CSV/XLS data.
 
 ---
 
+#### POST /sync/prospects/import
+
+Import prospects from a remote CSV or JSON source. Accepts either a parsed `prospects` JSON array or raw `csv_content` (semicolon-delimited, same format as the `prospects:import` Artisan command). Creates Prospect records along with related Tasks, Appointments, and Transcripts, and enriches with Google Places data.
+
+**Authentication:** `prospects:write`
+
+**Request Body:**
+
+Option A — Parsed JSON array (recommended):
+
+```json
+{
+  "idempotency_key": "import-2026-12-31-001",
+  "responsible_sales_id": 1,
+  "prospects": [
+    {
+      "Klant": "De Gulden Kroeg",
+      "Plaats": "Antwerpen",
+      "Soort": "Cold calling",
+      "Status": "Te contacteren",
+      "Type": "Bar/Café",
+      "Wie?": "Jan Pieters",
+      "Telefoon": "03 123 45 67",
+      "Email": "info@deguldenkroeg.be",
+      "Leverancier": null,
+      "Datum eerste contact": "15/01/2026",
+      "Eerste feedback": "Geïnteresseerd in aanbod",
+      "Datum 2e contact": null,
+      "Datum afspraak": null,
+      "Datum follow up": null,
+      "Status follow up": null,
+      "Follow up": null
+    }
+  ]
+}
+```
+
+Option B — Raw CSV content:
+
+```json
+{
+  "idempotency_key": "import-2026-12-31-002",
+  "responsible_sales_id": 1,
+  "csv_content": "Klant;Plaats;Soort;Status;Type;Wie?;Telefoon;Email;Leverancier;Datum eerste contact;Eerste feedback;Datum 2e contact;Datum afspraak;Datum follow up;Status follow up;Follow up\nDe Gulden Kroeg;Antwerpen;Cold calling;Te contacteren;Bar/Café;Jan Pieters;03 123 45 67;info@deguldenkroeg.be;;15/01/2026;Geïnteresseerd in aanbod;;;;;"
+}
+```
+
+**CSV Column Reference:**
+
+| Column | Description | Example |
+|--------|-------------|---------|
+| `Klant` | Company name (required) | De Gulden Kroeg |
+| `Plaats` | City | Antwerpen |
+| `Soort` | Source (Dutch, mapped internally) | Cold calling |
+| `Status` | Pipeline status (Dutch) | Te contacteren |
+| `Type` | Business type (Dutch) | Bar/Café |
+| `Wie?` | Contact person (matched to sales user) | Jan Pieters |
+| `Telefoon` | Phone number | 03 123 45 67 |
+| `Email` | Email address | info@example.be |
+| `Leverancier` | Supplier name | null |
+| `Datum eerste contact` | First contact date (d/m/Y) | 15/01/2026 |
+| `Eerste feedback` | First feedback / transcript | Geïnteresseerd |
+| `Datum 2e contact` | Second contact date (d/m/Y) | null |
+| `Datum afspraak` | Appointment date (d/m/Y) | null |
+| `Datum follow up` | Follow-up date (d/m/Y) | null |
+| `Status follow up` | Follow-up status (Dutch) | null |
+| `Follow up` | Follow-up notes | null |
+
+**Response (200 OK):**
+
+```json
+{
+  "data": {
+    "idempotency_key": "import-2026-12-31-001",
+    "status": "completed",
+    "summary": {
+      "imported": 1,
+      "skipped": 0,
+      "enriched": 1,
+      "matched_by_wie": 1
+    },
+    "log": {
+      "id": 1,
+      "idempotency_key": "import-2026-12-31-001",
+      "started_at": "2026-12-31T10:30:00Z",
+      "completed_at": "2026-12-31T10:30:05Z",
+      "errors_count": 0,
+      "error_details": []
+    }
+  },
+  "meta": {
+    "request_id": "550e8400-e29b-41d4-a716-446655440000",
+    "timestamp": "2026-12-31T10:30:05Z"
+  }
+}
+```
+
+**Deduplication:** Prospects are deduplicated by company name + city. If a prospect with the same company and city already exists, it is skipped.
+
+**Idempotency:** Provide an `idempotency_key` to safely retry imports without creating duplicate records. The key is stored in `billit_sync_logs` and reused responses are returned for duplicate keys within 24 hours.
+
+---
+
 ### Clients
 
 #### GET /clients
@@ -1487,6 +1590,11 @@ async function getClients(page = 1) {
 ---
 
 ## Changelog
+
+### v1.0.1 (2026-12-31)
+- Added `POST /sync/prospects/import` endpoint for remote prospect CSV/JSON ingestion
+- Idempotency key support for safe prospect import retries
+- Google Places enrichment integrated into remote import flow
 
 ### v1.0.0 (2026-12-22)
 - Initial API release

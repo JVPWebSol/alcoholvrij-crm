@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\V1\Sync\BillitSyncController;
 use App\Http\Controllers\Api\V1\Sync\BankTransactionIngestionController;
+use App\Http\Controllers\Api\V1\Sync\ProspectImportController;
 use App\Http\Controllers\Api\V1\BriefingController;
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\InvoiceController;
@@ -43,6 +44,13 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('/sync/bank-transactions', [BankTransactionIngestionController::class, 'ingest'])
         ->middleware(['auth:sanctum', 'abilities:hermes-sync'])
         ->name('sync.bank-transactions');
+
+    // ========================================================================
+    // Prospect Import (Remote CSV/JSON ingestion)
+    // ========================================================================
+    Route::post('/sync/prospects/import', [ProspectImportController::class, 'import'])
+        ->middleware(['auth:sanctum', 'abilities:prospects:write'])
+        ->name('sync.prospects.import');
 
     // ========================================================================
     // Briefing (Internal Sales Agent)
