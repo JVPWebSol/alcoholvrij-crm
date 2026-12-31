@@ -102,16 +102,19 @@ class ImportBillitCustomers extends Command
                 continue;
             }
 
-            // Match existing client by billit_id (NR column)
-            $client = Client::where('billit_id', $nr)->first();
+            // Match existing client by billit_id AND category (customer)
+            // This is critical because Billit reuses the same ID for customers and suppliers
+            $client = Client::where('billit_id', $nr)
+                ->where('category', 'customer')
+                ->first();
 
             // Resolve or create ClientCategory from GroupName (on the fly)
             $groupName = trim($row[self::COL_GROUP_NAME] ?? '');
             $category = $this->resolveCategory($groupName, $categoriesCreated);
             $categoriesCreated = $category['newCount'];
 
-            // Determine category (customer/supplier) from Type column — keep as-is
-            $type = self::TYPE_MAP[trim($row[self::COL_TYPE] ?? '')] ?? 'customer';
+            // Force category to 'customer' for this import command
+            $type = 'customer';
 
             // Build fallback name from contact first/last name if company name is empty
             $companyName = trim($row[self::COL_COMPANY_NAME] ?? $row[self::COL_COMMERCIAL_NAME] ?? '');
@@ -152,7 +155,9 @@ class ImportBillitCustomers extends Command
                 $updated++;
             } else {
                 Client::create($clientData);
-                $client = Client::where('billit_id', $nr)->first();
+                $client = Client::where('billit_id', $nr)
+                    ->where('category', 'customer')
+                    ->first();
                 $created++;
             }
 
